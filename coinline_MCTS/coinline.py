@@ -176,7 +176,14 @@ def terminal_reward(state, root_player, reward_mode="winloss"):
 
     Note: reward_mode is kept for compatibility, but only 'winloss' is supported.
     """
-    raise NotImplementedError
+    win = winner(state)
+
+    if win is None:
+        return 0.0
+    elif win == root_player:
+        return 1.0
+    else:
+        return -1.0
 
 
 def uct_score(child, parent_visits, c=math.sqrt(2)):
@@ -185,19 +192,34 @@ def uct_score(child, parent_visits, c=math.sqrt(2)):
 
     child.W / child.N  +  c * sqrt( ln(parent_visits) / child.N )
     """
-    raise NotImplementedError
+    if child.N == 0:
+        return float("inf")
+
+    exploit = child.W / child.N
+    explore = c * math.sqrt(math.log(parent_visits) / child.N)
+
+    return exploit + explore
 
 
 def select_child_uct(node, c=math.sqrt(2)):
     """Return the child node with maximum UCT score."""
-    raise NotImplementedError
+    return max(node.children.values(),
+               key=lambda child: uct_score(child, node.N, c))
 
 
 def expand(node):
     """
     Expand one untried action from node and return the new child node.
     """
-    raise NotImplementedError
+    action = node.untried_actions.pop()
+    
+    new_state = succ(node.state, action)
+    
+    child = MCTSNode(new_state, parent=node, parent_action=action)
+    
+    node.children[action] = child
+
+    return child
 
 
 def rollout(state):
@@ -205,21 +227,37 @@ def rollout(state):
     Default rollout policy: play uniformly random legal actions until terminal.
     Must NOT mutate the input state; rely on succ(state, action).
     """
-    raise NotImplementedError
+    current = state
+
+    while not terminal(current):
+
+        action = random.choice(actions(current))
+
+        current = succ(current, action)
+
+    return current
 
 
 def backpropagate(node, reward):
     """
     Backpropagate reward up to the root, updating visit counts and total values.
     """
-    raise NotImplementedError
+    while node is not None:
+
+        node.N += 1
+        node.W += reward
+
+        node = node.parent
 
 
 def best_action(root):
     """
     Return the action from root corresponding to the most-visited child (or highest mean value).
     """
-    raise NotImplementedError
+
+    best_child = max(root.children.values(), key=lambda c: c.N)
+
+    return best_child.parent_action
 
 
 def mcts(state, budget=2000, reward_mode="winloss", c=math.sqrt(2)):
@@ -231,4 +269,26 @@ def mcts(state, budget=2000, reward_mode="winloss", c=math.sqrt(2)):
 
     Returns: an action in actions(state), or None if state is terminal.
     """
-    raise NotImplementedError
+    if terminal(state):
+        return None
+
+    root = MCTSNode(state)
+    root_player = player(state)
+
+    for _ in range(budget):
+
+        node = root
+
+        while node.untried_actions == [] and node.children:
+            node = select_child_uct(node, c)
+
+        if node.untried_actions:
+            node = expand(node)
+
+        final_state = rollout(node.state)
+
+        reward = terminal_reward(final_state, root_player, reward_mode)
+
+        backpropagate(node, reward)
+
+    return best_action(root)
