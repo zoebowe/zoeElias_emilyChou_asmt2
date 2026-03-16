@@ -17,10 +17,12 @@ CKnave = Symbol("C is a Knave")
 # A says "I am both a knight and a knave."
 # ----------------------------------------
 ##   write the statement(s) in PL 
-stat = None
+stat = And(AKnight, AKnave)
 ##   Fill in the knowledge base
 knowledge1 = And(
-    # TODO
+    Xor(AKnight, AKnave),
+    Implication(AKnight, stat),
+    Implication(AKnave, Not(stat))
 )
 # ----------------------------------------
 
@@ -29,10 +31,26 @@ knowledge1 = And(
 # B says "We are of different kinds."
 # ----------------------------------------
 ##   write the statement(s) in PL 
-stat = None
+A_stat = Or(
+    And(AKnight, BKnight),
+    And(AKnave, BKnave)
+)
+
+B_stat = Or(
+    And(AKnight, BKnave),
+    And(AKnave, BKnight)
+)
+
 ##   Fill in the knowledge base
 knowledge2 = And(
-    # TODO
+    Xor(AKnight, AKnave),
+    Xor(BKnight, BKnave),
+
+    Implication(AKnight, A_stat),
+    Implication(AKnave, Not(A_stat)),
+
+    Implication(BKnight, B_stat),
+    Implication(BKnave, Not(B_stat))
 )
 # ----------------------------------------
 
@@ -43,10 +61,26 @@ knowledge2 = And(
 # C says "A is a knight."
 # ----------------------------------------
 ##   write the statement(s) in PL 
-stat = None
+A_stat = Or(AKnight, AKnave)
+
+B_stat = And(AKnave, CKnave)
+
+C_stat = AKnight
+
 ##   Fill in the knowledge base
 knowledge3 = And(
-    # TODO
+    Xor(AKnight, AKnave),
+    Xor(BKnight, BKnave),
+    Xor(CKnight, CKnave),
+
+    Implication(AKnight, A_stat),
+    Implication(AKnave, Not(A_stat)),
+
+    Implication(BKnight, B_stat),
+    Implication(BKnave, Not(B_stat)),
+
+    Implication(CKnight, C_stat),
+    Implication(CKnave, Not(C_stat))
 )
 # ----------------------------------------
 
@@ -66,6 +100,9 @@ def main():
             for symbol in symbols:
                 if model_check(knowledge, symbol):
                     print(f"    {symbol}")
+    
+    # model = {"A is a Knight": True, "A is a Knave": False}
+    # print(Xor(AKnight, AKnave).evaluate(model))
 
 
 if __name__ == "__main__":

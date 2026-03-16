@@ -30,9 +30,78 @@ def ints() -> Tuple[List[Formula], Formula]:
     #
     # Hint: You might want to use the Equals predicate, defined in logic.py.  This
     # predicate is used to assert that two objects are the same.
-    formulas = []
     # BEGIN_YOUR_CODE (our solution is 16 lines of code, but don't worry if you deviate from this)
-    # TODO
+    formulas = [
+
+        # 0. Each number has exactly one successor, not equal to itself
+        Forall('$x',
+            Exists('$y',
+                And(
+                    Successor('$x', '$y'),
+                    And(
+                        Not(Equals('$x', '$y')),
+                        Forall('$z',
+                            Implies(
+                                Successor('$x', '$z'),
+                                Equals('$z', '$y')
+                            )
+                        )
+                    )
+                )
+            )
+        ),
+
+        # 1. Each number is either even or odd, but not both
+        Forall('$x',
+            And(
+                Or(Even('$x'), Odd('$x')),
+                Not(And(Even('$x'), Odd('$x')))
+            )
+        ),
+
+        # 2. Successor of an even number is odd
+        Forall('$x',
+            Forall('$y',
+                Implies(
+                    And(Even('$x'), Successor('$x', '$y')),
+                    Odd('$y')
+                )
+            )
+        ),
+
+        # 3. Successor of an odd number is even
+        Forall('$x',
+            Forall('$y',
+                Implies(
+                    And(Odd('$x'), Successor('$x', '$y')),
+                    Even('$y')
+                )
+            )
+        ),
+
+        # 4. Successor is larger than the number
+        Forall('$x',
+            Forall('$y',
+                Implies(
+                    Successor('$x', '$y'),
+                    Larger('$y', '$x')
+                )
+            )
+        ),
+
+        # 5. Larger is transitive
+        Forall('$x',
+            Forall('$y',
+                Forall('$z',
+                    Implies(
+                        And(Larger('$x', '$y'), Larger('$y', '$z')),
+                        Larger('$x', '$z')
+                    )
+                )
+            )
+        )
+
+    ]
     # END_YOUR_CODE
     query = Forall('$x', Exists('$y', And(Even('$y'), Larger('$y', '$x'))))
     return formulas, query
